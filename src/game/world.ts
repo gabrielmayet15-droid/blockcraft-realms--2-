@@ -144,33 +144,33 @@ export class World {
 
     // 4. Generate Ore veins in stone
     for (let x = 0; x < this.width; x++) {
-      for (let y = 30; y < this.height - 3; y++) {
+      for (let y = 24; y < this.height - 3; y++) {
         const idx = y * this.width + x;
         if (this.tiles[idx] !== BlockType.STONE) continue;
 
         const oreN = oreNoise.noise2D(x * 0.12, y * 0.12);
         const oreN2 = oreNoise.noise2D(x * 0.2 + 80, y * 0.2 + 80);
 
-        // Coal: everywhere from y=30 to y=110
-        if (oreN > 0.65 && oreN2 > 0.2) {
+        // Coal: everywhere from y=24 downward
+        if (oreN > 0.48 && oreN2 > 0.05) {
           this.tiles[idx] = BlockType.COAL_ORE;
           continue;
         }
 
-        // Iron: y > 50
-        if (y > 50 && oreN < -0.62 && oreN2 > 0.3) {
+        // Iron: y > 42
+        if (y > 42 && oreN < -0.46 && oreN2 > 0.1) {
           this.tiles[idx] = BlockType.IRON_ORE;
           continue;
         }
 
-        // Gold: deep y > 75
-        if (y > 75 && oreN > 0.62 && oreN2 < -0.25) {
+        // Gold: deep y > 65
+        if (y > 65 && oreN > 0.48 && oreN2 < -0.1) {
           this.tiles[idx] = BlockType.GOLD_ORE;
           continue;
         }
 
-        // Diamond: very deep y > 95
-        if (y > 95 && oreN < -0.64 && oreN2 < -0.25) {
+        // Diamond: very deep y > 82
+        if (y > 82 && oreN < -0.52 && oreN2 < -0.1) {
           this.tiles[idx] = BlockType.DIAMOND_ORE;
           continue;
         }
@@ -190,18 +190,18 @@ export class World {
       const r = treePrng();
 
       // Trees (spaced out)
-      if (r < 0.12 && x % 4 !== 0) {
+      if (r < 0.16 && x % 3 !== 0) {
         this.growTree(x, surfaceY - 1, false);
-        x += 3; // spacing
+        x += 2; // spacing
         continue;
       }
 
       // Flowers
-      if (r > 0.75) {
+      if (r > 0.65) {
         const flowerIdx = (surfaceY - 1) * this.width + x;
         if (this.tiles[flowerIdx] === BlockType.AIR) {
           this.tiles[flowerIdx] =
-            r > 0.88 ? BlockType.FLOWER_RED : r > 0.83 ? BlockType.FLOWER_BLUE : BlockType.FLOWER_YELLOW;
+            r > 0.85 ? BlockType.FLOWER_RED : r > 0.76 ? BlockType.FLOWER_BLUE : BlockType.FLOWER_YELLOW;
         }
       }
     }
@@ -228,7 +228,7 @@ export class World {
       if (surfaceHeights[x] > SEA_LEVEL) waterCols++;
       if (Math.abs(surfaceHeights[x] - SEA_LEVEL) <= 2) beachCols++;
     }
-    if (waterCols >= 6 && beachCols >= 6) return;
+    if (waterCols >= 12 && beachCols >= 12) return;
 
     const lakeCenter = prng() < 0.5 ? Math.floor(this.width * 0.22) : Math.floor(this.width * 0.78);
     const radius = 12;
@@ -249,10 +249,10 @@ export class World {
    */
   private ensureMinimumOreVeins(prng: () => number): void {
     const targets: Array<{ id: BlockType; minCount: number; minY: number; maxY: number }> = [
-      { id: BlockType.COAL_ORE, minCount: 16, minY: 35, maxY: this.height - 6 },
-      { id: BlockType.IRON_ORE, minCount: 14, minY: 52, maxY: this.height - 6 },
-      { id: BlockType.GOLD_ORE, minCount: 8, minY: 76, maxY: this.height - 5 },
-      { id: BlockType.DIAMOND_ORE, minCount: 6, minY: 96, maxY: this.height - 4 },
+      { id: BlockType.COAL_ORE, minCount: 45, minY: 28, maxY: this.height - 6 },
+      { id: BlockType.IRON_ORE, minCount: 40, minY: 44, maxY: this.height - 6 },
+      { id: BlockType.GOLD_ORE, minCount: 28, minY: 66, maxY: this.height - 5 },
+      { id: BlockType.DIAMOND_ORE, minCount: 20, minY: 84, maxY: this.height - 4 },
     ];
 
     const counts = new Map<BlockType, number>();

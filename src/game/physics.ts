@@ -37,7 +37,7 @@ export const WATER_GRAVITY = 6.0;
 export const WATER_DRAG = 0.82;
 export const WATER_SWIM_UP = -4.5;
 export const MAX_FALL_SPEED = 24.0;
-export const REACH_DISTANCE = 5.2; // in tiles
+export const REACH_DISTANCE = 6.0; // in tiles
 export const SPRINT_MULTIPLIER = 1.5;
 export const CLIMB_SPEED = 4.5; // tiles / s on ladders
 /** Falls shorter than this many tiles are harmless; each extra tile costs 1 health. */

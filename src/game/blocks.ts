@@ -8,7 +8,7 @@ import { BlockType, BlockDef, ToolKind } from '../types/game';
 /** Uses per tool tier (index 1 = wood ... 4 = diamond). */
 export const TOOL_DURABILITY = [0, 60, 132, 251, 1562];
 /** Mining speed multiplier per tool tier when the right tool is used. */
-export const TOOL_SPEED = [1, 2, 4, 6, 8];
+export const TOOL_SPEED = [1, 3, 5.5, 8, 11];
 
 /** [main, highlight] colors per tool tier. */
 const TOOL_COLORS: [string, string][] = [
@@ -70,7 +70,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.GRASS]: {
     id: BlockType.GRASS,
     name: 'Grass Block',
-    hardness: 0.6,
+    hardness: 0.45,
     solid: true,
     transparent: false,
     lightEmission: 0,
@@ -78,12 +78,12 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     dropCount: 1,
     category: 'natural',
     colorHex: '#48a238',
-    randomDrops: [{ id: BlockType.FIBER, chance: 0.25 }],
+    randomDrops: [{ id: BlockType.FIBER, chance: 0.45 }],
   },
   [BlockType.DIRT]: {
     id: BlockType.DIRT,
     name: 'Dirt',
-    hardness: 0.5,
+    hardness: 0.4,
     solid: true,
     transparent: false,
     lightEmission: 0,
@@ -95,7 +95,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.STONE]: {
     id: BlockType.STONE,
     name: 'Stone',
-    hardness: 1.5,
+    hardness: 1.2,
     solid: true,
     transparent: false,
     lightEmission: 0,
@@ -109,7 +109,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.COBBLESTONE]: {
     id: BlockType.COBBLESTONE,
     name: 'Cobblestone',
-    hardness: 1.8,
+    hardness: 1.4,
     solid: true,
     transparent: false,
     lightEmission: 0,
@@ -136,7 +136,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.WOOD_LOG]: {
     id: BlockType.WOOD_LOG,
     name: 'Oak Wood',
-    hardness: 1.2,
+    hardness: 0.9,
     solid: true,
     transparent: false,
     lightEmission: 0,
@@ -149,7 +149,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.PLANKS]: {
     id: BlockType.PLANKS,
     name: 'Oak Planks',
-    hardness: 1.0,
+    hardness: 0.8,
     solid: true,
     transparent: false,
     lightEmission: 0,
@@ -162,7 +162,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.LEAVES]: {
     id: BlockType.LEAVES,
     name: 'Oak Leaves',
-    hardness: 0.25,
+    hardness: 0.18,
     solid: true,
     transparent: true,
     lightEmission: 0,
@@ -171,10 +171,10 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     category: 'natural',
     colorHex: '#2e7d32',
     randomDrops: [
-      { id: BlockType.SAPLING, chance: 0.12 },
-      { id: BlockType.APPLE, chance: 0.06 },
-      { id: BlockType.FIBER, chance: 0.15 },
-      { id: BlockType.FEATHER, chance: 0.05 },
+      { id: BlockType.SAPLING, chance: 0.25 },
+      { id: BlockType.APPLE, chance: 0.15 },
+      { id: BlockType.FIBER, chance: 0.35 },
+      { id: BlockType.FEATHER, chance: 0.18 },
     ],
   },
   [BlockType.GLASS]: {
@@ -206,12 +206,12 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.COAL_ORE]: {
     id: BlockType.COAL_ORE,
     name: 'Coal Ore',
-    hardness: 2.2,
+    hardness: 1.6,
     solid: true,
     transparent: false,
     lightEmission: 0,
     dropId: BlockType.COAL,
-    dropCount: 1,
+    dropCount: 2,
     category: 'ores',
     colorHex: '#262626',
     preferredTool: 'pickaxe',
@@ -220,12 +220,12 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.IRON_ORE]: {
     id: BlockType.IRON_ORE,
     name: 'Iron Ore',
-    hardness: 2.8,
+    hardness: 2.0,
     solid: true,
     transparent: false,
     lightEmission: 0,
     dropId: BlockType.IRON_ORE,
-    dropCount: 1,
+    dropCount: 2,
     category: 'ores',
     colorHex: '#d8af92',
     preferredTool: 'pickaxe',
@@ -234,12 +234,12 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.GOLD_ORE]: {
     id: BlockType.GOLD_ORE,
     name: 'Gold Ore',
-    hardness: 3.2,
+    hardness: 2.2,
     solid: true,
     transparent: false,
     lightEmission: 0,
     dropId: BlockType.GOLD_ORE,
-    dropCount: 1,
+    dropCount: 2,
     category: 'ores',
     colorHex: '#fcd34d',
     preferredTool: 'pickaxe',
@@ -248,12 +248,12 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   [BlockType.DIAMOND_ORE]: {
     id: BlockType.DIAMOND_ORE,
     name: 'Diamond Ore',
-    hardness: 4.0,
+    hardness: 2.6,
     solid: true,
     transparent: false,
     lightEmission: 1,
     dropId: BlockType.DIAMOND,
-    dropCount: 1,
+    dropCount: 2,
     category: 'ores',
     colorHex: '#38bdf8',
     preferredTool: 'pickaxe',
