@@ -75,6 +75,8 @@ export class World {
       this.surfaceHeights[x] = surfaceHeights[x];
     }
 
+    this.ensureLakeAndBeach(surfaceHeights, treePrng);
+
     // 2. Fill basic terrain layers
     for (let x = 0; x < this.width; x++) {
       const surfaceY = surfaceHeights[x];
@@ -161,19 +163,21 @@ export class World {
           continue;
         }
 
-        // Gold: deep y > 80
-        if (y > 80 && oreN > 0.76 && oreN2 < -0.35) {
+        // Gold: deep y > 75
+        if (y > 75 && oreN > 0.62 && oreN2 < -0.25) {
           this.tiles[idx] = BlockType.GOLD_ORE;
           continue;
         }
 
-        // Diamond: very deep y > 100
-        if (y > 100 && oreN < -0.78 && oreN2 < -0.4) {
+        // Diamond: very deep y > 95
+        if (y > 95 && oreN < -0.64 && oreN2 < -0.25) {
           this.tiles[idx] = BlockType.DIAMOND_ORE;
           continue;
         }
       }
     }
+
+    this.ensureMinimumOreVeins(treePrng);
 
     // 5. Place trees & flowers on grass surfaces
     for (let x = 4; x < this.width - 4; x++) {
@@ -202,6 +206,8 @@ export class World {
       }
     }
 
+    this.ensureFlowers(surfaceHeights);
+
     // 6. Find suitable spawn point near center
     const midX = Math.floor(this.width / 2);
     this.spawnX = midX;
@@ -209,6 +215,98 @@ export class World {
 
     // Recalculate full light map
     this.updateLighting();
+  }
+
+  /**
+   * Ensures every generated world has at least one water lake and sandy beach
+   * even when the heightmap stays above SEA_LEVEL across the map.
+   */
+  private ensureLakeAndBeach(surfaceHeights: Int32Array, prng: () => number): void {
+    let waterCols = 0;
+    let beachCols = 0;
+    for (let x = 0; x < this.width; x++) {
+      if (surfaceHeights[x] > SEA_LEVEL) waterCols++;
+      if (Math.abs(surfaceHeights[x] - SEA_LEVEL) <= 2) beachCols++;
+    }
+    if (waterCols >= 6 && beachCols >= 6) return;
+
+    const lakeCenter = prng() < 0.5 ? Math.floor(this.width * 0.22) : Math.floor(this.width * 0.78);
+    const radius = 12;
+    for (let dx = -radius; dx <= radius; dx++) {
+      const x = lakeCenter + dx;
+      if (x < 4 || x >= this.width - 4) continue;
+      const t = 1 - Math.abs(dx) / (radius + 1);
+      const targetY = Math.round(SEA_LEVEL - 2 + t * 6); // slopes from SEA_LEVEL-2 at edges to SEA_LEVEL+4 at center
+      if (surfaceHeights[x] < targetY) {
+        surfaceHeights[x] = targetY;
+        this.surfaceHeights[x] = targetY;
+      }
+    }
+  }
+
+  /**
+   * Guarantees minimum underground ore deposits for every ore type.
+   */
+  private ensureMinimumOreVeins(prng: () => number): void {
+    const targets: Array<{ id: BlockType; minCount: number; minY: number; maxY: number }> = [
+      { id: BlockType.COAL_ORE, minCount: 16, minY: 35, maxY: this.height - 6 },
+      { id: BlockType.IRON_ORE, minCount: 14, minY: 52, maxY: this.height - 6 },
+      { id: BlockType.GOLD_ORE, minCount: 8, minY: 76, maxY: this.height - 5 },
+      { id: BlockType.DIAMOND_ORE, minCount: 6, minY: 96, maxY: this.height - 4 },
+    ];
+
+    const counts = new Map<BlockType, number>();
+    for (const t of this.tiles) {
+      if (t === BlockType.COAL_ORE || t === BlockType.IRON_ORE || t === BlockType.GOLD_ORE || t === BlockType.DIAMOND_ORE) {
+        counts.set(t as BlockType, (counts.get(t as BlockType) ?? 0) + 1);
+      }
+    }
+
+    for (const { id, minCount, minY, maxY } of targets) {
+      let count = counts.get(id) ?? 0;
+      let attempts = 0;
+      while (count < minCount && attempts < 200) {
+        attempts++;
+        const x = 4 + Math.floor(prng() * (this.width - 8));
+        const y = minY + Math.floor(prng() * Math.max(1, maxY - minY));
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (ny >= minY && ny < maxY && this.tiles[ny * this.width + nx] === BlockType.STONE) {
+            this.tiles[ny * this.width + nx] = id;
+            count++;
+            if (count >= minCount) break;
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Ensures every flower variety appears at least once on grass surfaces.
+   */
+  private ensureFlowers(surfaceHeights: Int32Array): void {
+    const flowers = [BlockType.FLOWER_RED, BlockType.FLOWER_BLUE, BlockType.FLOWER_YELLOW];
+    const present = new Set<BlockType>();
+    for (const t of this.tiles) {
+      if (flowers.includes(t as BlockType)) present.add(t as BlockType);
+    }
+
+    let searchX = 6;
+    for (const flower of flowers) {
+      if (present.has(flower)) continue;
+      for (; searchX < this.width - 6; searchX++) {
+        const sy = surfaceHeights[searchX];
+        if (sy >= SEA_LEVEL) continue;
+        if (this.tiles[sy * this.width + searchX] !== BlockType.GRASS) continue;
+        const aboveIdx = (sy - 1) * this.width + searchX;
+        if (this.tiles[aboveIdx] === BlockType.AIR) {
+          this.tiles[aboveIdx] = flower;
+          searchX += 2;
+          break;
+        }
+      }
+    }
   }
 
   /**

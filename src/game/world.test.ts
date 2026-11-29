@@ -100,3 +100,34 @@ test('tile edits fire the multiplayer hook, and muting suppresses it', () => {
   world.setTile(32, 30, BlockType.GLASS, false, false);
   assert.equal(events.length, 1);
 });
+
+test('every natural world block, ore, flower, sand and water generates across seeds', () => {
+  const requiredWorldBlocks: BlockType[] = [
+    BlockType.GRASS,
+    BlockType.DIRT,
+    BlockType.STONE,
+    BlockType.SAND,
+    BlockType.WOOD_LOG,
+    BlockType.LEAVES,
+    BlockType.COAL_ORE,
+    BlockType.IRON_ORE,
+    BlockType.GOLD_ORE,
+    BlockType.DIAMOND_ORE,
+    BlockType.WATER,
+    BlockType.BEDROCK,
+    BlockType.FLOWER_RED,
+    BlockType.FLOWER_YELLOW,
+    BlockType.FLOWER_BLUE,
+  ];
+
+  for (let s = 1; s <= 15; s++) {
+    const world = new World(s * 997);
+    world.generate();
+    const present = new Set<BlockType>();
+    for (const t of world.tiles) present.add(t as BlockType);
+
+    for (const block of requiredWorldBlocks) {
+      assert.ok(present.has(block), `Seed ${s * 997} is missing ${BlockType[block]}`);
+    }
+  }
+});

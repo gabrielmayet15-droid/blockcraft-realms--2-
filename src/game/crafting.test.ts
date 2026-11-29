@@ -19,6 +19,8 @@ import {
 } from './crafting';
 import { TOOL_DURABILITY, BLOCK_DEFS } from './blocks';
 import { EQUIPMENT } from './equipment';
+import { World } from './world';
+import { ENEMY_SPECS } from './enemies';
 
 test('inventory counting returns exact sum across slots', () => {
   const inv: InventorySlot[] = [
@@ -165,5 +167,30 @@ test('every recipe uses known items', () => {
   for (const recipe of RECIPES) {
     for (const input of recipe.inputs) assert.ok(BlockType[input.blockId], recipe.id);
     assert.ok(BlockType[recipe.output.blockId], recipe.id);
+  }
+});
+
+test('every non-craftable block or item is findable in a generated world', () => {
+  const craftable = new Set<BlockType>(RECIPES.map((r) => r.output.blockId));
+
+  const world = new World(12345);
+  world.generate();
+
+  const findable = new Set<BlockType>();
+  for (const t of world.tiles) {
+    const id = t as BlockType;
+    findable.add(id);
+    const def = BLOCK_DEFS[id];
+    if (def?.dropId !== null && def?.dropId !== undefined) findable.add(def.dropId);
+    for (const extra of def?.randomDrops ?? []) findable.add(extra.id);
+  }
+  for (const spec of Object.values(ENEMY_SPECS)) {
+    for (const d of spec.drops) findable.add(d.id);
+  }
+
+  for (const val of Object.values(BlockType)) {
+    if (typeof val !== 'number') continue;
+    if (craftable.has(val)) continue;
+    assert.ok(findable.has(val), `${BlockType[val]} is neither craftable nor findable in the game`);
   }
 });
