@@ -1,0 +1,45 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "saves": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['data', 'timestamp', 'seed']) && newData.child('data').isString() && newData.child('data').val().length < 5000000 && newData.child('timestamp').isNumber() && newData.child('seed').isNumber()",
+        "$other": {
+          ".validate": "$other === 'data' || $other === 'timestamp' || $other === 'seed'"
+        }
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        "meta": {
+          "//": "Only the first writer (the host) can create meta; nobody may change it afterwards.",
+          ".write": "auth != null && (!data.exists() && newData.child('host').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['seed', 'host', 'createdAt']) && newData.child('seed').isNumber() && newData.child('host').val() === auth.uid"
+        },
+        "players": {
+          ".write": "auth != null",
+          "$uid": {
+            "//": "Each player may only write their own presence record.",
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.child('x').isNumber() && newData.child('y').isNumber()"
+          }
+        },
+        "tiles": {
+          "//": "Any player in the realm may change blocks.",
+          ".write": "auth != null",
+          "$index": {
+            ".validate": "newData.isNumber()"
+          }
+        },
+        "time": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    }
+  }
+}

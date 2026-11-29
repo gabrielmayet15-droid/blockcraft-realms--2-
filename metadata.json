@@ -1,0 +1,6 @@
+{
+  "name": "Blockcraft Realms",
+  "description": "A 2D procedural sandbox block-building game with mining, crafting, dynamic lighting, day-night cycles, and creative mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

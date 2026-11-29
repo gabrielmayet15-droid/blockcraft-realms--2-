@@ -1,0 +1,733 @@
+<title>Le Cerveau du PNJ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: quest-deck — plein écran, une carte par slide, barre de quête en haut
+     (progression + chronomètre), navigation en bas. Ambiance console de jeu douce. */
+  :root {
+    --bg: #fbf7ef;
+    --surface: #ffffff;
+    --surface-2: #f4eedd;
+    --ink: #241f3a;
+    --muted: #6c6484;
+    --border: #e7ddc7;
+    --accent: #f59e0b;        /* ambre, comme le jeu */
+    --accent-ink: #8a4b00;
+    --green: #12a07a;
+    --green-soft: #d8f3e9;
+    --violet: #7c5cff;
+    --violet-soft: #ece6ff;
+    --rose: #e5557a;
+    --shadow: 0 10px 30px rgba(36, 31, 58, 0.12);
+    --radius: 18px;
+    --font-display: "Baloo 2", system-ui, sans-serif;
+    --font-body: "Nunito", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15121f;
+      --surface: #1f1931;
+      --surface-2: #281f3c;
+      --ink: #f3efe6;
+      --muted: #a79ec2;
+      --border: #352c4c;
+      --accent: #f7b733;
+      --accent-ink: #ffdd99;
+      --green: #2dd4a7;
+      --green-soft: #113a30;
+      --violet: #a78bfa;
+      --violet-soft: #2a2350;
+      --rose: #f2708f;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15121f;
+    --surface: #1f1931;
+    --surface-2: #281f3c;
+    --ink: #f3efe6;
+    --muted: #a79ec2;
+    --border: #352c4c;
+    --accent: #f7b733;
+    --accent-ink: #ffdd99;
+    --green: #2dd4a7;
+    --green-soft: #113a30;
+    --violet: #a78bfa;
+    --violet-soft: #2a2350;
+    --rose: #f2708f;
+    --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: clamp(15px, 1.6vw, 17px);
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; text-wrap: balance; margin: 0; }
+  p { margin: 0; }
+  button { font-family: var(--font-body); cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; border-radius: 8px; }
+
+  .wrap {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  /* ---- Barre de quête (haut) ---- */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+  }
+  .topbar .wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 10px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-family: var(--font-display); font-weight: 800; font-size: 1.02rem; }
+  .brand .logo {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    background: var(--accent); color: #3a2200; font-size: 1.05rem; box-shadow: var(--shadow);
+  }
+  .brand small { display: block; font-family: var(--font-body); font-weight: 700; color: var(--muted); font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; }
+  .topbar .spacer { flex: 1; }
+  .chrono {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 999px;
+    padding: 5px 10px; font-family: var(--font-mono); font-size: .82rem; font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .chrono button { border: none; background: transparent; color: var(--muted); font-size: .95rem; line-height: 1; padding: 2px 3px; border-radius: 6px; }
+  .chrono button:hover { color: var(--ink); }
+  .iconbtn {
+    border: 1.5px solid var(--border); background: var(--surface-2); color: var(--ink);
+    width: 36px; height: 34px; border-radius: 10px; font-size: 1rem; display: grid; place-items: center;
+  }
+  .iconbtn:hover { border-color: var(--accent); }
+
+  .progress-track { height: 6px; background: var(--surface-2); }
+  .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width .35s ease; }
+
+  /* ---- Zone des slides ---- */
+  main { flex: 1; overflow-y: auto; }
+  main .wrap { padding-block: clamp(18px, 3vh, 34px); }
+  .slide[hidden] { display: none !important; }
+  .slide { animation: pop .3s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .slide { animation: none; } .progress-fill { transition: none; } }
+
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 22%, transparent); padding: 5px 11px; border-radius: 999px; }
+  .mins { margin-left: auto; font-family: var(--font-mono); font-weight: 600; font-size: .74rem; color: var(--muted); }
+  .slide-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  h2.title { font-size: clamp(1.5rem, 4.4vw, 2.3rem); font-weight: 800; }
+  .lead { color: var(--muted); font-size: 1.05rem; font-weight: 600; margin-top: 6px; }
+
+  .card { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 680px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  ul.clean { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  ul.clean li { display: flex; gap: 10px; align-items: flex-start; }
+  ul.clean li .tick { flex: none; width: 22px; height: 22px; border-radius: 7px; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-weight: 800; font-size: .8rem; margin-top: 1px; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .78rem; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface-2); }
+
+  /* Cartes concept (utiliser / construire) */
+  .face { font-size: 1.8rem; line-height: 1; }
+  .vs-use { border-color: color-mix(in srgb, var(--violet) 40%, var(--border)); }
+  .vs-build { border-color: color-mix(in srgb, var(--green) 45%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--green) 10%, var(--surface)), var(--surface)); }
+  .tag { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+
+  /* Anatomie du prompt */
+  .anatomy { display: grid; gap: 10px; }
+  .atom { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: start; }
+  @media (max-width: 560px) { .atom { grid-template-columns: 1fr; gap: 3px; } }
+  .atom .k { font-family: var(--font-display); font-weight: 700; color: var(--violet); }
+  .atom .v { color: var(--ink); }
+  .promptbox { font-family: var(--font-mono); font-size: .86rem; line-height: 1.5; background: var(--ink); color: #f6f2e8; border-radius: 14px; padding: 15px 16px; white-space: pre-wrap; overflow-x: auto; }
+  :root[data-theme="dark"] .promptbox, :root:not([data-theme="light"]) .promptbox { background: #0e0b17; border: 1px solid var(--border); }
+  .promptbox .hl { color: var(--accent); font-weight: 600; }
+
+  /* Bac à sable */
+  .persona-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .persona { flex: 1 1 150px; min-width: 0; text-align: left; border: 2px solid var(--border); background: var(--surface); border-radius: 14px; padding: 11px 12px; display: flex; gap: 10px; align-items: center; transition: transform .12s ease, border-color .12s ease; }
+  .persona:hover { transform: translateY(-2px); }
+  .persona[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); box-shadow: var(--shadow); }
+  .persona .face { font-size: 1.6rem; }
+  .persona .pn { font-family: var(--font-display); font-weight: 700; font-size: .96rem; }
+  .persona .pd { font-size: .74rem; color: var(--muted); }
+  .ask-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  input[type="text"], textarea {
+    width: 100%; font-family: var(--font-body); font-size: .98rem; color: var(--ink);
+    background: var(--surface-2); border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px;
+  }
+  input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 54px; }
+  .btn { border: none; border-radius: 12px; font-weight: 800; padding: 11px 18px; font-size: .96rem; background: var(--accent); color: #3a2200; box-shadow: var(--shadow); }
+  .btn:hover { filter: brightness(1.04); }
+  .btn.sec { background: var(--surface-2); color: var(--ink); border: 2px solid var(--border); box-shadow: none; }
+  .btn.green { background: var(--green); color: #052a20; }
+  :root[data-theme="dark"] .btn.green, :root:not([data-theme="light"]) .btn.green { color: #03140f; }
+  .reply { margin-top: 12px; border: 2px dashed color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius: 14px; padding: 13px 14px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); display: flex; gap: 11px; }
+  .reply .face { font-size: 1.7rem; }
+  .reply .who { font-family: var(--font-display); font-weight: 700; font-size: .9rem; margin-bottom: 2px; }
+  .reply .txt { font-size: 1rem; }
+  .note { font-size: .82rem; color: var(--muted); margin-top: 10px; display: flex; gap: 7px; align-items: flex-start; }
+  .note b { color: var(--ink); }
+
+  /* Étapes projet */
+  .steps { counter-reset: s; display: grid; gap: 10px; }
+  .step { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; }
+  .step .num { counter-increment: s; width: 34px; height: 34px; border-radius: 10px; background: var(--violet); color: #fff; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; }
+  .step .num::before { content: counter(s); }
+  :root[data-theme="dark"] .step .num, :root:not([data-theme="light"]) .step .num { color: #0e0b17; }
+
+  /* Générateur de fiche */
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+  .field label { font-weight: 800; font-size: .82rem; }
+  .field .hint { font-weight: 600; color: var(--muted); font-size: .74rem; }
+  .gen-actions { display: flex; gap: 9px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .toast { font-size: .82rem; font-weight: 700; color: var(--green); min-height: 1.1em; }
+
+  /* Vocabulaire */
+  dl.vocab { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; }
+  @media (max-width: 560px) { dl.vocab { grid-template-columns: 1fr; } }
+  dl.vocab div { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  dl.vocab dt { font-family: var(--font-display); font-weight: 700; color: var(--accent-ink); }
+  dl.vocab dd { margin: 2px 0 0; font-size: .9rem; color: var(--muted); }
+  :root[data-theme="dark"] dl.vocab dt, :root:not([data-theme="light"]) dl.vocab dt { color: var(--accent); }
+
+  .badge-big { text-align: center; padding: 10px; }
+  .badge-big .medal { font-size: 3.4rem; }
+  .cta-note { background: var(--violet-soft); border: 2px solid color-mix(in srgb, var(--violet) 40%, var(--border)); border-radius: 14px; padding: 13px 15px; }
+
+  .hero { text-align: center; padding: clamp(14px, 4vh, 40px) 0; }
+  .hero .kicker { font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); font-size: .8rem; }
+  .hero h1 { font-size: clamp(2.1rem, 8vw, 3.8rem); font-weight: 800; margin: 10px 0; }
+  .hero h1 .g { background: linear-gradient(90deg, var(--accent), var(--rose), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .sub { color: var(--muted); font-size: 1.12rem; font-weight: 600; max-width: 34ch; margin: 0 auto; }
+  .hero .meta { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 16px 0 22px; }
+  .char-strip { font-size: clamp(2.2rem, 10vw, 3.6rem); letter-spacing: .1em; }
+
+  /* ---- Navigation (bas) ---- */
+  footer.nav { background: var(--surface); border-top: 2px solid var(--border); }
+  footer.nav .wrap { display: flex; align-items: center; gap: 12px; padding-block: 11px; }
+  .dots { display: flex; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); border: none; padding: 0; }
+  .dot[aria-current="true"] { background: var(--accent); transform: scale(1.3); }
+  .nav-btn { border: 2px solid var(--border); background: var(--surface-2); color: var(--ink); border-radius: 12px; font-weight: 800; padding: 9px 16px; font-size: .92rem; }
+  .nav-btn.primary { background: var(--accent); color: #3a2200; border-color: transparent; box-shadow: var(--shadow); }
+  .nav-btn:disabled { opacity: .4; cursor: default; }
+  .counter { font-family: var(--font-mono); font-size: .76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🧠</span>
+      <span>Le Cerveau du PNJ<small>Atelier IA · 60 min</small></span>
+    </div>
+    <span class="spacer"></span>
+    <div class="chrono" title="Chronomètre de la séance">
+      <button id="chronoToggle" aria-label="Démarrer ou mettre en pause le chronomètre">▶︎</button>
+      <span id="chronoTime">00:00</span>
+      <button id="chronoReset" aria-label="Remettre le chronomètre à zéro">↺</button>
+    </div>
+    <button class="iconbtn" id="themeBtn" aria-label="Changer le thème clair/sombre" title="Thème clair / sombre">◐</button>
+  </div>
+</div>
+<div class="progress-track"><div class="progress-fill" id="progress"></div></div>
+
+<main>
+  <div class="wrap">
+
+    <!-- 0 · Accueil -->
+    <section class="slide" data-min="60 min au total">
+      <div class="hero">
+        <div class="kicker">Atelier IA · à partir de 9 ans</div>
+        <h1>Donne un <span class="g">cerveau</span><br>à ton personnage</h1>
+        <p class="sub">Aujourd’hui, tu ne vas pas seulement <i>parler</i> à une IA. Tu vas en mettre une <b>à l’intérieur</b> d’un personnage de jeu.</p>
+        <div class="meta">
+          <span class="pill">🎮 Un PNJ qui parle</span>
+          <span class="pill">✍️ Tu écris son cerveau</span>
+          <span class="pill">⏱ 60 minutes</span>
+        </div>
+        <div class="char-strip" aria-hidden="true">🧙‍♂️ 🔨 🧑‍🍳</div>
+        <p class="lead" style="margin-top:18px">Prêt·e ? Clique sur <b>Commencer</b> en bas.</p>
+      </div>
+    </section>
+
+    <!-- 1 · Objectifs -->
+    <section class="slide" data-min="3 min" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">🎯 Ta mission</span>
+        <span class="mins">⏱ 3 min</span>
+      </div>
+      <h2 class="title">Ce que tu vas réussir</h2>
+      <p class="lead">À la fin de l’atelier, tu seras capable de…</p>
+      <div class="card" style="margin-top:14px">
+        <ul class="clean">
+          <li><span class="tick">1</span><div><b>Expliquer</b> la différence entre <i>utiliser</i> une IA et <i>construire</i> avec une IA.</div></li>
+          <li><span class="tick">2</span><div><b>Comprendre</b> ce qu’est un <i>prompt système</i> : la carte d’identité du cerveau.</div></li>
+          <li><span class="tick">3</span><div><b>Créer</b> ton propre PNJ avec sa personnalité et ses règles.</div></li>
+          <li><span class="tick">4</span><div><b>Le tester</b> dans un vrai outil d’IA, puis l’<i>améliorer</i>.</div></li>
+        </ul>
+      </div>
+      <p class="note">💡 <span><b>Un PNJ</b>, c’est un <b>P</b>ersonnage <b>N</b>on-<b>J</b>oueur : un personnage du jeu que tu ne contrôles pas, comme un marchand ou un garde.</span></p>
+    </section>
+
+    <!-- 2 · Utiliser vs construire -->
+    <section class="slide" data-min="5 min" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">🧩 L’idée de départ</span>
+        <span class="mins">⏱ 5 min</span>
+      </div>
+      <h2 class="title">Utiliser l’IA, ou construire avec elle ?</h2>
+      <p class="lead">Tu sais déjà faire la première. Aujourd’hui on passe à la deuxième.</p>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card vs-use">
+          <span class="face" aria-hidden="true">💬</span>
+          <p class="tag" style="color:var(--violet)">Ce que tu connais déjà</p>
+          <h3 style="margin:4px 0 6px">Utiliser l’IA</h3>
+          <p style="color:var(--muted);font-weight:600">Tu poses une question dans le chat, l’IA répond. Tu es le joueur, l’IA est l’outil.</p>
+          <p class="note" style="margin-top:9px">Exemple : « Explique-moi les volcans. »</p>
+        </div>
+        <div class="card vs-build">
+          <span class="face" aria-hidden="true">🛠️</span>
+          <p class="tag" style="color:var(--green)">Ce qu’on apprend aujourd’hui</p>
+          <h3 style="margin:4px 0 6px">Construire avec l’IA</h3>
+          <p style="color:var(--muted);font-weight:600">Tu mets l’IA <b>dans</b> ton programme et tu lui donnes un rôle. Tu deviens le <b>créateur</b>.</p>
+          <p class="note" style="margin-top:9px">Exemple : un villageron qui parle tout seul aux joueurs.</p>
+        </div>
+      </div>
+      <p class="note" style="margin-top:14px">🎮 <span>Souviens-toi de ton jeu <b>Blockcraft</b> : imagine qu’en t’approchant d’un personnage, il te parle vraiment. C’est ça qu’on prépare.</span></p>
+    </section>
+
+    <!-- 3 · La grande idée : prompt système -->
+    <section class="slide" data-min="7 min" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">⭐ La grande idée</span>
+        <span class="mins">⏱ 7 min</span>
+      </div>
+      <h2 class="title">Le prompt système</h2>
+      <p class="lead">C’est le secret pour donner un cerveau à un personnage.</p>
+      <div class="card" style="margin-top:14px">
+        <p style="font-size:1.08rem"><b>Le prompt système</b>, ce sont les <b>instructions secrètes</b> qu’on donne à l’IA <u>avant</u> que le joueur commence à parler. Le joueur ne les voit pas, mais l’IA les suit <b>tout le temps</b>.</p>
+        <div class="grid2" style="margin-top:14px">
+          <div class="card" style="box-shadow:none">
+            <p class="tag" style="color:var(--accent-ink)">🎭 Comme au théâtre</p>
+            <p style="margin-top:6px;color:var(--muted);font-weight:600">C’est le <b>rôle</b> donné à un acteur : « Tu joues un pirate grognon. » L’acteur reste dans son rôle toute la pièce.</p>
+          </div>
+          <div class="card" style="box-shadow:none">
+            <p class="tag" style="color:var(--accent-ink)">🪪 Comme une carte d’identité</p>
+            <p style="margin-top:6px;color:var(--muted);font-weight:600">Nom, caractère, ce qu’il aime, ses règles… Le cerveau sait <b>qui il est</b> et comment répondre.</p>
+          </div>
+        </div>
+        <p class="note" style="margin-top:12px">🧠 <span><b>Même IA + prompt système différent = personnage différent.</b> On change juste les instructions, et hop, un nouveau caractère !</span></p>
+      </div>
+    </section>
+
+    <!-- 4 · Anatomie d'un prompt système -->
+    <section class="slide" data-min="5 min" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">🔧 Les ingrédients</span>
+        <span class="mins">⏱ 5 min</span>
+      </div>
+      <h2 class="title">Qu’est-ce qu’il y a dans un bon cerveau ?</h2>
+      <p class="lead">Un prompt système réussi contient presque toujours ces 5 ingrédients.</p>
+      <div class="card anatomy" style="margin-top:14px">
+        <div class="atom"><div class="k">① Le nom + le rôle</div><div class="v">Qui est-il ? « Tu es Grok, le forgeron du village. »</div></div>
+        <div class="atom"><div class="k">② La personnalité</div><div class="v">Gentil ? Grognon ? Timide ? Rigolo ?</div></div>
+        <div class="atom"><div class="k">③ Ce qu’il aime / déteste</div><div class="v">Ça lui donne des sujets préférés et des réactions.</div></div>
+        <div class="atom"><div class="k">④ Sa façon de parler</div><div class="v">Phrases courtes ? Mots compliqués ? Il grogne ?</div></div>
+        <div class="atom"><div class="k">⑤ Ses règles</div><div class="v">Ce qu’il doit <b>toujours</b> faire : rester poli, répondre court, ne jamais sortir de son rôle.</div></div>
+      </div>
+      <p class="lead" style="margin-top:16px">Voici un exemple complet 👇</p>
+      <div class="promptbox" style="margin-top:8px">Tu es <span class="hl">Grok le Forgeron</span>, un PNJ dans mon jeu.
+Personnalité : <span class="hl">grognon mais au grand cœur</span>.
+Tu ADORES : <span class="hl">le fer, le feu et les belles épées</span>.
+Tu DÉTESTES : <span class="hl">la paresse et les questions idiotes</span>.
+Ta façon de parler : <span class="hl">des phrases courtes, tu grognes « pff » souvent</span>.
+
+Règles :
+1. Reste toujours dans ton rôle de forgeron.
+2. Réponds en 1 ou 2 phrases maximum.
+3. Reste gentil, même quand tu grognes.</div>
+    </section>
+
+    <!-- 5 · Bac à sable -->
+    <section class="slide" data-min="10 min" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">🕹️ À toi de jouer</span>
+        <span class="mins">⏱ 10 min</span>
+      </div>
+      <h2 class="title">Le bac à sable des personnages</h2>
+      <p class="lead">Choisis un cerveau, pose la <b>même</b> question à chacun, et regarde comme la réponse change !</p>
+
+      <div class="card" style="margin-top:14px">
+        <div class="persona-row" id="personaRow">
+          <button class="persona" data-p="forgeron" aria-pressed="true"><span class="face">🔨</span><span><span class="pn">Grok le Forgeron</span><span class="pd">Grognon, adore le métal</span></span></button>
+          <button class="persona" data-p="boulangere" aria-pressed="false"><span class="face">🧑‍🍳</span><span><span class="pn">Mimi la Boulangère</span><span class="pd">Joyeuse, adore les gâteaux</span></span></button>
+          <button class="persona" data-p="magicien" aria-pressed="false"><span class="face">🧙‍♂️</span><span><span class="pn">Zur le Magicien</span><span class="pd">Mystérieux, parle en énigmes</span></span></button>
+        </div>
+
+        <div class="ask-row">
+          <input type="text" id="askInput" placeholder="Pose ta question… ex : Bonjour, qui es-tu ?" aria-label="Ta question au personnage">
+          <button class="btn" id="askBtn">Demander 💬</button>
+        </div>
+        <div class="reply" id="reply" hidden>
+          <span class="face" id="replyFace">🔨</span>
+          <div><div class="who" id="replyWho"></div><div class="txt" id="replyTxt"></div></div>
+        </div>
+
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:800;color:var(--violet)">👀 Voir le prompt système de ce personnage</summary>
+          <div class="promptbox" id="personaSys" style="margin-top:8px"></div>
+        </details>
+      </div>
+      <p class="note" style="margin-top:12px">🔎 <span><b>Essaie ceci :</b> tape <i>« Quel temps fait-il ? »</i>, puis change de personnage et repose exactement la même question. Le cerveau change tout !</span></p>
+      <p class="note">ℹ️ <span>Ici, les réponses sont une <b>simulation</b> pour comprendre l’idée. Dans le mini-projet, tu vas parler à une <b>vraie</b> IA.</span></p>
+    </section>
+
+    <!-- 6 · Mini-projet : fiche + générateur -->
+    <section class="slide" data-min="20 min" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">🏗️ Mini-projet</span>
+        <span class="mins">⏱ 20 min</span>
+      </div>
+      <h2 class="title">Crée TON PNJ</h2>
+      <p class="lead">Remplis la fiche de ton personnage. Le prompt système se construit tout seul en bas 👇</p>
+
+      <div class="steps card" style="margin:14px 0">
+        <div class="step"><span class="num"></span><div><b>Imagine</b> ton personnage (un dragon timide ? un robot rigolo ? un chat détective ?).</div></div>
+        <div class="step"><span class="num"></span><div><b>Remplis</b> la fiche ci-dessous.</div></div>
+        <div class="step"><span class="num"></span><div><b>Copie</b> le prompt système avec le bouton.</div></div>
+        <div class="step"><span class="num"></span><div><b>Teste-le</b> dans AI Studio ou Claude (slide suivante).</div></div>
+      </div>
+
+      <div class="card">
+        <div class="grid2">
+          <div class="field"><label for="f-nom">Nom + rôle</label><span class="hint">Ex : Flamme, un petit dragon gardien</span><input type="text" id="f-nom" placeholder="Nom et métier de ton personnage"></div>
+          <div class="field"><label for="f-perso">Personnalité</label><span class="hint">Ex : timide mais courageux</span><input type="text" id="f-perso" placeholder="Son caractère"></div>
+          <div class="field"><label for="f-adore">Il/elle ADORE</label><span class="hint">Ex : les trésors brillants</span><input type="text" id="f-adore" placeholder="Ce qu’il adore"></div>
+          <div class="field"><label for="f-deteste">Il/elle DÉTESTE</label><span class="hint">Ex : le noir et les araignées</span><input type="text" id="f-deteste" placeholder="Ce qu’il déteste"></div>
+        </div>
+        <div class="field"><label for="f-parler">Sa façon de parler</label><span class="hint">Ex : des petites phrases, il bégaie un peu quand il a peur</span><input type="text" id="f-parler" placeholder="Comment il parle"></div>
+        <div class="grid3">
+          <div class="field"><label for="f-r1">Règle 1</label><input type="text" id="f-r1" placeholder="Reste dans ton rôle"></div>
+          <div class="field"><label for="f-r2">Règle 2</label><input type="text" id="f-r2" placeholder="Réponds en 2 phrases max"></div>
+          <div class="field"><label for="f-r3">Règle 3</label><input type="text" id="f-r3" placeholder="Reste gentil"></div>
+        </div>
+
+        <p style="font-weight:800;font-size:.82rem;margin:6px 0 6px">Ton prompt système :</p>
+        <div class="promptbox" id="genOut">Remplis la fiche pour voir apparaître le cerveau de ton personnage…</div>
+        <div class="gen-actions">
+          <button class="btn green" id="copyBtn">📋 Copier le prompt</button>
+          <button class="btn sec" id="clearBtn">Tout effacer</button>
+          <span class="toast" id="copyToast" role="status"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 · Tester & améliorer -->
+    <section class="slide" data-min="7 min" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">🚀 On teste pour de vrai</span>
+        <span class="mins">⏱ 7 min</span>
+      </div>
+      <h2 class="title">Donne vie à ton PNJ</h2>
+      <p class="lead">Prends le prompt que tu as copié et colle-le dans un vrai outil d’IA.</p>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <p class="tag" style="color:var(--accent-ink)">Dans Google AI Studio</p>
+          <ul class="clean" style="margin-top:8px">
+            <li><span class="tick">1</span><div>Ouvre un nouveau chat.</div></li>
+            <li><span class="tick">2</span><div>Trouve la case <b>« System instructions »</b>.</div></li>
+            <li><span class="tick">3</span><div><b>Colle</b> ton prompt système dedans.</div></li>
+            <li><span class="tick">4</span><div>Écris un message normal et… parle à ton personnage !</div></li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="tag" style="color:var(--accent-ink)">Dans Claude</p>
+          <ul class="clean" style="margin-top:8px">
+            <li><span class="tick">1</span><div>Crée un <b>Projet</b> (Project).</div></li>
+            <li><span class="tick">2</span><div>Mets ton prompt dans les <b>instructions</b> du projet.</div></li>
+            <li><span class="tick">3</span><div>Discute : Claude reste dans le rôle.</div></li>
+          </ul>
+        </div>
+      </div>
+      <div class="cta-note" style="margin-top:14px">
+        <p style="font-weight:800;margin-bottom:6px">🔁 Le secret des pros : <span style="color:var(--violet)">améliorer petit à petit</span></p>
+        <p style="color:var(--muted);font-weight:600">Ton personnage parle trop ? Ajoute « réponds en 1 phrase ». Il sort de son rôle ? Ajoute une règle plus claire. On teste, on corrige, on re-teste. Ça s’appelle <b>itérer</b>, et tous les créateurs d’IA font ça !</p>
+      </div>
+      <p class="note" style="margin-top:12px">🧪 <span><b>Défi :</b> essaie de « piéger » ton personnage avec une question bizarre. S’il sort de son rôle, ajoute une règle pour le protéger.</span></p>
+    </section>
+
+    <!-- 8 · Partage -->
+    <section class="slide" data-min="3 min" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">🎤 Montre ton œuvre</span>
+        <span class="mins">⏱ 3 min</span>
+      </div>
+      <h2 class="title">Présente ton PNJ</h2>
+      <p class="lead">Fais découvrir ton personnage à quelqu’un. Raconte :</p>
+      <div class="card" style="margin-top:14px">
+        <ul class="clean">
+          <li><span class="tick">?</span><div>Comment s’appelle ton personnage et quel est son rôle ?</div></li>
+          <li><span class="tick">?</span><div>Quelle est sa personnalité ? Fais-le parler !</div></li>
+          <li><span class="tick">?</span><div>Quelle règle as-tu dû ajouter pour qu’il reste bien dans son rôle ?</div></li>
+          <li><span class="tick">?</span><div>Qu’est-ce qui t’a surpris ?</div></li>
+        </ul>
+      </div>
+      <p class="note" style="margin-top:12px">🌟 <span>Laisse la personne poser une question à ton PNJ en direct. Effet garanti !</span></p>
+    </section>
+
+    <!-- 9 · Récap + vocabulaire -->
+    <section class="slide" data-min="Bravo !" hidden>
+      <div class="slide-head">
+        <span class="eyebrow">🏁 Récap</span>
+        <span class="mins">⏱ fin</span>
+      </div>
+      <div class="badge-big">
+        <div class="medal" aria-hidden="true">🏅</div>
+        <h2 class="title">Bravo, Créateur d’IA !</h2>
+        <p class="lead">Tu sais maintenant mettre un cerveau dans un personnage.</p>
+      </div>
+      <div class="card" style="margin-top:6px">
+        <p style="font-weight:800;margin-bottom:8px">Ce que tu as appris</p>
+        <ul class="clean">
+          <li><span class="tick">✓</span><div><b>Utiliser</b> une IA ≠ <b>construire</b> avec une IA.</div></li>
+          <li><span class="tick">✓</span><div>Le <b>prompt système</b> donne un rôle et des règles à l’IA.</div></li>
+          <li><span class="tick">✓</span><div>Même IA + instructions différentes = <b>personnage différent</b>.</div></li>
+          <li><span class="tick">✓</span><div><b>Itérer</b> : tester, corriger, recommencer.</div></li>
+        </ul>
+      </div>
+
+      <p class="lead" style="margin-top:18px">📒 Les mots d’IA que tu connais maintenant</p>
+      <dl class="vocab" style="margin-top:8px">
+        <div><dt>Prompt</dt><dd>Le message qu’on écrit à l’IA.</dd></div>
+        <div><dt>Prompt système</dt><dd>Les instructions secrètes qui donnent son rôle à l’IA.</dd></div>
+        <div><dt>PNJ</dt><dd>Un personnage du jeu contrôlé par l’ordinateur.</dd></div>
+        <div><dt>Itérer</dt><dd>Améliorer petit à petit en testant.</dd></div>
+      </dl>
+
+      <div class="cta-note" style="margin-top:18px">
+        <p style="font-weight:800;margin-bottom:6px">🚀 Pour aller plus loin (prochaine fois)</p>
+        <p style="color:var(--muted);font-weight:600">Donner <b>plusieurs</b> PNJ à un village · un personnage qui se <b>souvient</b> de ton nom · brancher le PNJ dans le vrai jeu Blockcraft pour qu’il parle quand tu t’approches.</p>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="nav">
+  <div class="wrap">
+    <button class="nav-btn" id="prevBtn">← Précédent</button>
+    <div class="dots" id="dots" role="tablist" aria-label="Aller à une étape"></div>
+    <span class="counter" id="counter">1 / 10</span>
+    <button class="nav-btn primary" id="nextBtn">Commencer →</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var total = slides.length;
+  var idx = 0;
+  var progress = document.getElementById("progress");
+  var counter = document.getElementById("counter");
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var dotsWrap = document.getElementById("dots");
+  var mainEl = document.querySelector("main");
+
+  // Build dots
+  slides.forEach(function (s, i) {
+    var d = document.createElement("button");
+    d.className = "dot";
+    d.setAttribute("role", "tab");
+    d.setAttribute("aria-label", "Étape " + (i + 1));
+    d.addEventListener("click", function () { go(i); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+
+  function show(i) {
+    slides.forEach(function (s, k) { s.hidden = k !== i; });
+    dots.forEach(function (d, k) { d.setAttribute("aria-current", k === i ? "true" : "false"); });
+    progress.style.width = ((i) / (total - 1) * 100) + "%";
+    counter.textContent = (i + 1) + " / " + total;
+    prevBtn.disabled = i === 0;
+    nextBtn.textContent = i === 0 ? "Commencer →" : (i === total - 1 ? "Terminé ✓" : "Suivant →");
+    nextBtn.disabled = i === total - 1;
+    if (mainEl) mainEl.scrollTop = 0;
+  }
+  function go(i) { idx = Math.max(0, Math.min(total - 1, i)); show(idx); }
+
+  prevBtn.addEventListener("click", function () { go(idx - 1); });
+  nextBtn.addEventListener("click", function () { go(idx + 1); });
+  document.addEventListener("keydown", function (e) {
+    var tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    if (e.key === "ArrowRight") { go(idx + 1); }
+    else if (e.key === "ArrowLeft") { go(idx - 1); }
+  });
+  show(0);
+
+  /* ---- Thème ---- */
+  var themeBtn = document.getElementById("themeBtn");
+  themeBtn.addEventListener("click", function () {
+    var root = document.documentElement;
+    var cur = root.getAttribute("data-theme");
+    var isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.setAttribute("data-theme", isDark ? "light" : "dark");
+  });
+
+  /* ---- Chronomètre ---- */
+  var secs = 0, running = false, timer = null;
+  var cTime = document.getElementById("chronoTime");
+  var cToggle = document.getElementById("chronoToggle");
+  function fmt(s) { var m = Math.floor(s / 60), r = s % 60; return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r; }
+  function tick() { secs++; cTime.textContent = fmt(secs); }
+  cToggle.addEventListener("click", function () {
+    running = !running;
+    cToggle.textContent = running ? "❚❚" : "▶︎";
+    if (running) { timer = setInterval(tick, 1000); } else { clearInterval(timer); }
+  });
+  document.getElementById("chronoReset").addEventListener("click", function () {
+    clearInterval(timer); running = false; secs = 0; cTime.textContent = "00:00"; cToggle.textContent = "▶︎";
+  });
+
+  /* ---- Bac à sable ---- */
+  var personas = {
+    forgeron: {
+      face: "🔨", nom: "Grok le Forgeron",
+      sys: "Tu es Grok le Forgeron, un PNJ grognon mais au grand cœur.\nTu adores le fer et les épées, tu détestes la paresse.\nTu parles en phrases courtes et tu grognes « pff ».",
+      replies: [
+        function (q) { return "Pff… « " + q + " » ? J’ai du fer à fondre, moi. *grrr* Mais bon, pose ta question, gamin."; },
+        function (q) { return "Hmpf. Si ça parle d’épées ou de métal, je t’écoute. Sinon… pff."; },
+        function () { return "Reviens quand tu auras du bon minerai à forger. Allez, ouste ! …bon, qu’est-ce que tu veux ?"; }
+      ]
+    },
+    boulangere: {
+      face: "🧑‍🍳", nom: "Mimi la Boulangère",
+      sys: "Tu es Mimi la Boulangère, un PNJ joyeux et chaleureux.\nTu adores les gâteaux et aider les gens.\nTu parles gentiment et tu proposes toujours une pâtisserie.",
+      replies: [
+        function (q) { return "Oh bonjour mon petit ! « " + q + " » ? Tiens, prends un croissant tout chaud pendant qu’on en parle ! 🥐"; },
+        function () { return "Hihi, quelle bonne question ! Ça sent bon le pain, non ? Entre, entre !"; },
+        function () { return "Avec plaisir ! Et si tu as un petit creux, mes cookies sortent du four. 🍪"; }
+      ]
+    },
+    magicien: {
+      face: "🧙‍♂️", nom: "Zur le Magicien",
+      sys: "Tu es Zur le Magicien, un PNJ mystérieux.\nTu adores les étoiles et les énigmes.\nTu parles de façon mystérieuse, en petites phrases magiques.",
+      replies: [
+        function (q) { return "Hmm… les étoiles murmurent ta question… « " + q + " »… La réponse se cache là où la lune touche l’eau. ✨"; },
+        function () { return "Patience, jeune âme. Toute réponse a un prix… un sourire suffira. 🔮"; },
+        function () { return "Le brouillard se lève… je vois… je vois… un futur plein de blocs et de courage. 🌙"; }
+      ]
+    }
+  };
+  var current = "forgeron";
+  var counters = { forgeron: 0, boulangere: 0, magicien: 0 };
+  var personaRow = document.getElementById("personaRow");
+  var personaSys = document.getElementById("personaSys");
+  var askInput = document.getElementById("askInput");
+  var askBtn = document.getElementById("askBtn");
+  var reply = document.getElementById("reply");
+
+  function setPersona(p) {
+    current = p;
+    Array.prototype.forEach.call(personaRow.children, function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-p") === p ? "true" : "false");
+    });
+    personaSys.textContent = personas[p].sys;
+  }
+  Array.prototype.forEach.call(personaRow.children, function (b) {
+    b.addEventListener("click", function () { setPersona(b.getAttribute("data-p")); });
+  });
+  function ask() {
+    var q = (askInput.value || "").trim();
+    if (!q) { askInput.focus(); return; }
+    var p = personas[current];
+    var fn = p.replies[counters[current] % p.replies.length];
+    counters[current]++;
+    document.getElementById("replyFace").textContent = p.face;
+    document.getElementById("replyWho").textContent = p.nom + " répond :";
+    document.getElementById("replyTxt").textContent = fn(q);
+    reply.hidden = false;
+  }
+  askBtn.addEventListener("click", ask);
+  askInput.addEventListener("keydown", function (e) { if (e.key === "Enter") ask(); });
+  setPersona("forgeron");
+
+  /* ---- Générateur de prompt système ---- */
+  var fields = ["f-nom", "f-perso", "f-adore", "f-deteste", "f-parler", "f-r1", "f-r2", "f-r3"];
+  var out = document.getElementById("genOut");
+  var STORE = "pnj-fiche-v1";
+
+  function val(id, fallback) { var v = (document.getElementById(id).value || "").trim(); return v || fallback; }
+  function build() {
+    var anyFilled = fields.some(function (id) { return (document.getElementById(id).value || "").trim() !== ""; });
+    if (!anyFilled) {
+      out.textContent = "Remplis la fiche pour voir apparaître le cerveau de ton personnage…";
+      return;
+    }
+    var txt =
+      "Tu es " + val("f-nom", "[nom + rôle]") + ", un personnage non-joueur (PNJ) dans mon jeu.\n" +
+      "Personnalité : " + val("f-perso", "[personnalité]") + ".\n" +
+      "Tu ADORES : " + val("f-adore", "[ce qu’il adore]") + ".\n" +
+      "Tu DÉTESTES : " + val("f-deteste", "[ce qu’il déteste]") + ".\n" +
+      "Ta façon de parler : " + val("f-parler", "[façon de parler]") + ".\n\n" +
+      "Règles à toujours respecter :\n" +
+      "1. " + val("f-r1", "Reste dans ton rôle.") + "\n" +
+      "2. " + val("f-r2", "Réponds en 1 ou 2 phrases.") + "\n" +
+      "3. " + val("f-r3", "Reste gentil.") + "\n\n" +
+      "Reste toujours dans ton rôle. Réponds comme ce personnage.";
+    out.textContent = txt;
+  }
+  function save() { try { var o = {}; fields.forEach(function (id) { o[id] = document.getElementById(id).value; }); localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
+  function load() { try { var o = JSON.parse(localStorage.getItem(STORE) || "{}"); fields.forEach(function (id) { if (o[id] != null) document.getElementById(id).value = o[id]; }); } catch (e) {} }
+  fields.forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function () { build(); save(); });
+  });
+  load(); build();
+
+  var copyToast = document.getElementById("copyToast");
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    var text = out.textContent;
+    function ok() { copyToast.textContent = "Copié ! Colle-le dans AI Studio ✨"; setTimeout(function () { copyToast.textContent = ""; }, 2600); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, selectFallback);
+      } else { selectFallback(); }
+    } catch (e) { selectFallback(); }
+    function selectFallback() {
+      var r = document.createRange(); r.selectNodeContents(out);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      copyToast.textContent = "Sélectionné — appuie sur Ctrl/Cmd + C";
+      setTimeout(function () { copyToast.textContent = ""; }, 3200);
+    }
+  });
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    fields.forEach(function (id) { document.getElementById(id).value = ""; });
+    build(); save(); copyToast.textContent = "";
+  });
+})();
+</script>
